@@ -1,4 +1,5 @@
 const pool = require('./databaseCredentials.js');
+const seedDatabase = require('./seeders/databaseSeeder.js');
 
 async function checkAndCreateTable(client, tableName, createQuery) {
     // En PostgreSQL los nombres de tablas sin comillas se guardan internamente en minúscula
@@ -26,10 +27,17 @@ async function createTables() {
     const client = await pool.connect();
 
     try {
-        console.log('Verificando estado de las tablas en la base de datos...');
+        console.log('Reiniciando base de datos (Hard Reset)...');
 
         // Empezamos una transacción
         await client.query('BEGIN');
+
+        // Eliminación en cascada de todas las tablas existentes
+        console.log('Eliminando tablas existentes (CASCADE)...');
+        await client.query(`
+            DROP TABLE IF EXISTS Factura, Cuentajuego, RedesSociales, Juego, Correo, Cliente CASCADE
+        `);
+
 
         // 1. Tabla: Cliente
         await checkAndCreateTable(client, 'Cliente', `
@@ -60,18 +68,11 @@ async function createTables() {
         await checkAndCreateTable(client, 'Juego', `
             CREATE TABLE Juego (
                 id SERIAL PRIMARY KEY,
-                titulo VARCHAR(255)
+                titulo VARCHAR(255),
+                url VARCHAR(255)
             );
         `);
 
-        // 4. Tabla: Opciones
-        await checkAndCreateTable(client, 'Opciones', `
-            CREATE TABLE Opciones (
-                id SERIAL PRIMARY KEY,
-                "select" VARCHAR(255),
-                valor VARCHAR(255)
-            );
-        `);
 
         // 5. Tabla: RedesSociales
         await checkAndCreateTable(client, 'RedesSociales', `
@@ -121,9 +122,15 @@ async function createTables() {
             );
         `);
 
-        // Confirmamos la transacción
+        // Confirmamos la transacción de creación
         await client.query('COMMIT');
-        console.log('Verificación de tablas finalizada correctamente.\n');
+        console.log('Tablas creadas exitosamente.');
+
+        // Llamamos al seeder para rellenar los datos (sin cerrar el pool)
+        await seedDatabase(false);
+        
+        console.log('Reinicio de base de datos finalizado correctamente.\n');
+
 
     } catch (error) {
         // En caso de error, deshacemos los cambios

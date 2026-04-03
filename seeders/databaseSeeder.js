@@ -1,32 +1,17 @@
 const pool = require('../databaseCredentials');
 
-const seedDatabase = async () => {
-    // Usamos connect() del pool para manejar transacciones
+/**
+ * Función para poblar la base de datos con datos de prueba.
+ * @param {boolean} shouldClosePool Si es true, cierra el pool al terminar (usar cuando se corre como script independiente).
+ */
+const seedDatabase = async (shouldClosePool = true) => {
     const client = await pool.connect();
 
     try {
-        console.log('Iniciando carga completa de datos de prueba...');
-        await client.query('BEGIN'); // Inicio de transacción
+        console.log('Iniciando carga completa de datos de prueba (Seeder)...');
+        await client.query('BEGIN');
 
-        // 1. Limpiar todas las tablas
-        // TRUNCATE CASCADE borra los datos de todas las tablas dependientes
-        // RESTART IDENTITY reinicia los IDs (SERIAL) de nuevo a 1
-        console.log('Limpiando base de datos antigua...');
-        await client.query(`
-            TRUNCATE TABLE Factura, Cuentajuego, RedesSociales, Opciones, Juego, Correo, Cliente RESTART IDENTITY CASCADE
-        `);
-
-        // 2. Opciones
-        console.log('Insertando configuración en Opciones...');
-        await client.query(`
-            INSERT INTO Opciones ("select", valor) VALUES
-            ('moneda', 'USD'),
-            ('idioma', 'es-ES'),
-            ('tema', 'oscuro'),
-            ('notificaciones', 'activadas')
-        `);
-
-        // 3. Redes Sociales
+        // 1. Redes Sociales
         console.log('Insertando Redes Sociales...');
         await client.query(`
             INSERT INTO RedesSociales (nombre, url) VALUES
@@ -36,16 +21,16 @@ const seedDatabase = async () => {
             ('X (Twitter)', 'https://twitter.com/nuestratienda')
         `);
 
-        // 4. Juegos
+        // 3. Juegos
         console.log('Insertando catálogo de Juegos...');
-        const juegos = [
+        const juegosNombres = [
             'Minecraft', 'Grand Theft Auto V', 'Red Dead Redemption 2', 'Elden Ring',
             'Dark Souls III', 'Hollow Knight', 'Cyberpunk 2077', 'Overwatch 2', 'Valorant', 'FIFA 24'
         ];
-        const juegosValues = juegos.map(j => `('${j}')`).join(', ');
-        await client.query(`INSERT INTO Juego (titulo) VALUES ${juegosValues}`);
+        const juegosValues = juegosNombres.map(j => `('${j}', 'https://juegos.com/${j.toLowerCase().replace(/\s+/g, '-')}')`).join(', ');
+        await client.query(`INSERT INTO Juego (titulo, url) VALUES ${juegosValues}`);
 
-        // 5. Correos
+        // 4. Correos
         console.log('Insertando cuentas de Correo...');
         const correos = [];
         for (let i = 1; i <= 15; i++) {
@@ -63,7 +48,7 @@ const seedDatabase = async () => {
             VALUES ${correos.join(', ')}
         `);
 
-        // 6. Clientes
+        // 5. Clientes
         console.log('Insertando Clientes...');
         const clientes = [];
         for (let i = 1; i <= 30; i++) {
@@ -81,9 +66,8 @@ const seedDatabase = async () => {
             VALUES ${clientes.join(', ')}
         `);
 
-        // 7. Cuentajuego
+        // 6. Cuentajuego
         console.log('Insertando Cuentas de Juego...');
-        // Referencia a Correo(id), acabamos de meter 15 correos (id del 1 al 15)
         const cuentasJuego = [];
         for (let i = 1; i <= 15; i++) {
             cuentasJuego.push(`(
@@ -108,29 +92,29 @@ const seedDatabase = async () => {
             ) VALUES ${cuentasJuego.join(', ')}
         `);
 
-        // 8. Factura
+        // 7. Factura
         console.log('Insertando Facturas...');
-        // Factura apunta a Cliente(id), usamos 1 al 30.
-        // Y a Correo(direccion), usamos los correos 'vendedorX@tiendagaming.com'
         const facturas = [];
         for (let i = 1; i <= 40; i++) {
             const cliente_id = (i % 30) + 1;
             const idxCorreo = (i % 15) + 1;
             const correoDireccion = `vendedor${idxCorreo}@tiendagaming.com`;
             const precioCompra = (10 + (i % 15)).toFixed(2);
-            const precioVenta = (parseFloat(precioCompra) + 15.00).toFixed(2); // Ganancia
+            const precioVenta = (parseFloat(precioCompra) + 15.00).toFixed(2);
 
+            const tipo = i % 2 === 0 ? 'primaria' : 'secundaria';
+            
             facturas.push(`(
                 ${cliente_id},
-                '${juegos[i % juegos.length]}',
+                '${juegosNombres[i % juegosNombres.length]}',
                 '${correoDireccion}',
                 'LICENSE-KEY-${i}X${i * 2}',
                 ${precioVenta},
                 ${precioCompra},
                 NOW() - interval '${i} days',
-                'Compra Digital',
+                '${tipo}',
                 'PC',
-                ARRAY['${juegos[i % juegos.length]}']::VARCHAR[]
+                ARRAY['${juegosNombres[i % juegosNombres.length]}']::VARCHAR[]
             )`);
         }
         await client.query(`
@@ -146,10 +130,17 @@ const seedDatabase = async () => {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Error al insertar datos (Se hizo Rollback):', error);
+        throw error; // Lanzar error para que createTables sepa que falló
     } finally {
         client.release();
-        await pool.end(); // Cerramos para que termine el script node
+        if (shouldClosePool) {
+            await pool.end();
+        }
     }
 };
 
-seedDatabase();
+if (require.main === module) {
+    seedDatabase(true);
+}
+
+module.exports = seedDatabase;
