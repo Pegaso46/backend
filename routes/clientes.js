@@ -2,8 +2,8 @@ const express = require('express');
 const router = express.Router();
 const clienteController = require('../controllers/clienteController');
 
-// Ruta para búsqueda por campo (ej: /clientes/campo/nombre/buscar/juan)
-router.get('/campo/:campo/buscar/:buscar', clienteController.buscarClientes);
+// Ruta para búsqueda por campo con paginación uniforme (ej: /clientes/campo/nombre/buscar/juan/clientes_por_pagina/10/num_pagina/1)
+router.get('/campo/:campo/buscar/:buscar/clientes_por_pagina/:clientes_por_pagina/num_pagina/:num_pagina', clienteController.buscarClientes);
 
 // Ruta para paginación (ej: /clientes/clientes_por_pagina/10/num_pagina/1)
 router.get('/clientes_por_pagina/:clientes_por_pagina/num_pagina/:num_pagina', clienteController.obtenerClientesPorPagina);

@@ -53,7 +53,13 @@ const obtenerJuegosPorPagina = async (req, res) => {
 
 const buscarJuegos = async (req, res) => {
     try {
-        const { campo, buscar } = req.params;
+        const { campo, buscar, juegos_por_pagina: rawPerPage, num_pagina: rawPage } = req.params;
+        const num_pagina = parseInt(rawPage);
+        const per_page = parseInt(rawPerPage);
+
+        if (isNaN(num_pagina) || num_pagina <= 0 || isNaN(per_page) || per_page <= 0) {
+            return res.status(400).json({ error: 'Los parámetros de página y cantidad por página deben ser enteros positivos' });
+        }
 
         // Validamos que el campo exista en la tabla para evitar inyección SQL (SQL Injection)
         const columnasValidas = ['id', 'titulo', 'url'];
@@ -67,25 +73,27 @@ const buscarJuegos = async (req, res) => {
             return res.status(400).json({ error: 'El término de búsqueda no puede estar vacío' });
         }
 
-        // Búsqueda insensible a mayúsculas/minúsculas y que contenga el texto (ILIKE)
         const paramBuqueda = `%${buscar}%`;
+        
+        // 1. Obtener el total de resultados para la búsqueda
         const countQuery = `SELECT COUNT(*) FROM Juego WHERE ${campoReal}::text ILIKE $1`;
-
         const countResult = await pool.query(countQuery, [paramBuqueda]);
         const total = parseInt(countResult.rows[0].count);
 
-        // Formato solicitado
-        const current_page = 1;
-        const last_page = 1;
-        const per_page = total > 0 ? total : 1;
+        // 2. Calcular paginación
+        const last_page = Math.ceil(total / per_page) || 1;
+        const current_page = Math.min(num_pagina, last_page);
+        const offset = (current_page - 1) * per_page;
 
+        // 3. Consulta principal filtrada
         const query = `
             SELECT id, titulo, url 
             FROM Juego 
             WHERE ${campoReal}::text ILIKE $1
             ORDER BY id ASC
+            LIMIT $2 OFFSET $3
         `;
-        const { rows } = await pool.query(query, [paramBuqueda]);
+        const { rows } = await pool.query(query, [paramBuqueda, per_page, offset]);
 
         res.json({
             current_page,

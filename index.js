@@ -11,11 +11,13 @@ const clientesRouter = require('./routes/clientes');
 const juegosRouter = require('./routes/juegos');
 const correosRouter = require('./routes/correos');
 const cuentasRouter = require('./routes/cuentas');
+const facturasRouter = require('./routes/facturas');
 
 app.use('/clientes', clientesRouter);
 app.use('/juegos', juegosRouter);
 app.use('/correos', correosRouter);
 app.use('/cuentas', cuentasRouter);
+app.use('/facturas', facturasRouter);
 
 // Ruta de prueba
 app.get('/', (req, res) => {

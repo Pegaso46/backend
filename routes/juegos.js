@@ -11,8 +11,8 @@ router.delete('/form_juego/:id', juegoController.eliminarJuego);
 // Ruta para ver el detalle de un juego asociado a una cuenta (ID de Cuentajuego)
 router.get('/leer_juego/:id', juegoController.leerJuego);
 
-// Ruta para búsqueda de juegos por campo (ej: /juegos/campo/titulo/buscar/minecraft)
-router.get('/campo/:campo/buscar/:buscar', juegoController.buscarJuegos);
+// Ruta para búsqueda de juegos por campo con paginación uniforme (ej: /juegos/campo/titulo/buscar/minecraft/juegos_por_pagina/10/num_pagina/1)
+router.get('/campo/:campo/buscar/:buscar/juegos_por_pagina/:juegos_por_pagina/num_pagina/:num_pagina', juegoController.buscarJuegos);
 
 // Ruta para paginación de juegos (ej: /juegos/juegos_por_pagina/10/num_pagina/1)
 router.get('/juegos_por_pagina/:juegos_por_pagina/num_pagina/:num_pagina', juegoController.obtenerJuegosPorPagina);
