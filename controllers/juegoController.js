@@ -277,11 +277,42 @@ const updateJuego = async (req, res) => {
     }
 };
 
+
+const eliminarJuego = async (req, res) => {
+    try {
+        const id_juego = parseInt(req.params.id);
+
+        if (isNaN(id_juego) || id_juego <= 0) {
+            return res.status(400).json({ error: 'El ID del juego debe ser un número entero positivo' });
+        }
+
+        const query = 'DELETE FROM Juego WHERE id = $1 RETURNING id';
+        const { rows } = await pool.query(query, [id_juego]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Juego no encontrado' });
+        }
+
+        res.json({ mensaje: 'Juego eliminado correctamente', id: rows[0].id });
+
+    } catch (error) {
+        console.error('Error en eliminarJuego:', error);
+        // Manejo de error si el juego tiene dependencias
+        if (error.code === '23503') {
+            return res.status(400).json({ 
+                error: 'No se puede eliminar el juego porque está asociado a cuentas de juego o facturas' 
+            });
+        }
+        res.status(500).json({ error: 'Hubo un error al eliminar el juego' });
+    }
+};
+
 module.exports = {
     obtenerJuegosPorPagina,
     buscarJuegos,
     leerJuego,
     getFormJuego,
     createJuego,
-    updateJuego
+    updateJuego,
+    eliminarJuego
 };

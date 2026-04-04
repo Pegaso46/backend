@@ -3,9 +3,10 @@ const router = express.Router();
 const juegoController = require('../controllers/juegoController');
 
 // Rutas para gestión de formularios de juegos (CRUD)
-router.get('/form_juegos/:id', juegoController.getFormJuego);
-router.patch('/form_juegos/:id', juegoController.updateJuego);
-router.post('/form_juegos', juegoController.createJuego);
+router.get('/form_juego/:id', juegoController.getFormJuego);
+router.patch('/form_juego/:id', juegoController.updateJuego);
+router.post('/form_juego', juegoController.createJuego);
+router.delete('/form_juego/:id', juegoController.eliminarJuego);
 
 // Ruta para ver el detalle de un juego asociado a una cuenta (ID de Cuentajuego)
 router.get('/leer_juego/:id', juegoController.leerJuego);

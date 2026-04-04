@@ -56,6 +56,275 @@ const obtenerCorreosPorPagina = async (req, res) => {
     }
 };
 
+const buscarCorreos = async (req, res) => {
+    try {
+        const { campo, buscar } = req.params;
+
+        // Validamos que el campo exista en la tabla para evitar inyección SQL
+        const columnasValidas = ['id', 'direccion', 'clave', 'nombres', 'cumpleanos', 'recuperacion', 'redireccion'];
+        // Mapeo interno si el usuario usa el nombre del JSON
+        let campoReal = campo.toLowerCase();
+        if (campoReal === 'direccioncorreo') campoReal = 'direccion';
+
+        if (!columnasValidas.includes(campoReal)) {
+            return res.status(400).json({ error: 'Columna de búsqueda no válida' });
+        }
+
+        if (!buscar || buscar.trim() === '') {
+            return res.status(400).json({ error: 'El término de búsqueda no puede estar vacío' });
+        }
+
+        // Búsqueda insensible a mayúsculas/minúsculas y que contenga el texto (ILIKE)
+        const paramBuqueda = `%${buscar}%`;
+
+        // Obtener el total de resultados para la búsqueda
+        const countQuery = `SELECT COUNT(*) FROM Correo WHERE ${campoReal}::text ILIKE $1`;
+        const countResult = await pool.query(countQuery, [paramBuqueda]);
+        const total = parseInt(countResult.rows[0].count);
+
+        // Formato solicitado (siempre página 1 para búsqueda simple)
+        const current_page = 1;
+        const last_page = 1;
+        const per_page = total > 0 ? total : 1;
+
+        // Consultar correos con JOIN de facturas
+        const query = `
+            SELECT 
+                c.id, 
+                c.direccion AS "direccionCorreo", 
+                COUNT(f.id)::int AS facturas
+            FROM Correo c
+            LEFT JOIN Factura f ON c.direccion = f.correo
+            WHERE c.${campoReal}::text ILIKE $1
+            GROUP BY c.id, c.direccion
+            ORDER BY c.id ASC
+        `;
+        const { rows } = await pool.query(query, [paramBuqueda]);
+
+        res.json({
+            current_page,
+            last_page,
+            per_page,
+            total,
+            data: rows
+        });
+
+    } catch (error) {
+        console.error('Error en buscarCorreos:', error);
+        res.status(500).json({ error: 'Hubo un error al buscar los correos' });
+    }
+};
+
+const leerCorreo = async (req, res) => {
+    try {
+        const id_correo = parseInt(req.params.id);
+
+        if (isNaN(id_correo) || id_correo <= 0) {
+            return res.status(400).json({ error: 'El ID del correo debe ser un número entero positivo' });
+        }
+
+        const query = `
+            SELECT 
+                c.id, 
+                c.direccion AS "direccionCorreo", 
+                c.nombres, 
+                c.cumpleanos AS "cumpleaños", 
+                c.clave, 
+                c.recuperacion, 
+                c.redireccion,
+                cj.id AS cj_id,
+                cj.plataforma AS cj_plataforma,
+                cj.juegos_comprados AS cj_juegos
+            FROM Correo c
+            LEFT JOIN Cuentajuego cj ON c.id = cj.Correo_id
+            WHERE c.id = $1
+        `;
+        const { rows } = await pool.query(query, [id_correo]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Correo no encontrado' });
+        }
+
+        const row = rows[0];
+
+        // Formatear respuesta según la estructura solicitada
+        const respuesta = {
+            id: row.id,
+            direccionCorreo: row.direccionCorreo,
+            nombres: row.nombres,
+            "cumpleaños": row.cumpleaños,
+            clave: row.clave,
+            recuperacion: row.recuperacion,
+            redireccion: row.redireccion,
+            cuentaJuegos: row.cj_id ? {
+                id: row.cj_id,
+                plataforma: row.cj_plataforma,
+                juegos: row.cj_juegos || []
+            } : null
+        };
+
+        res.json(respuesta);
+
+    } catch (error) {
+        console.error('Error en leerCorreo:', error);
+        res.status(500).json({ error: 'Hubo un error al obtener el detalle del correo' });
+    }
+};
+
+
+const obtenerFormCorreo = async (req, res) => {
+    try {
+        const id_correo = parseInt(req.params.id);
+
+        if (isNaN(id_correo) || id_correo <= 0) {
+            return res.status(400).json({ error: 'El ID del correo debe ser un número entero positivo' });
+        }
+
+        const query = `
+            SELECT 
+                id, 
+                direccion, 
+                clave, 
+                nombres, 
+                cumpleanos, 
+                recuperacion, 
+                redireccion
+            FROM Correo
+            WHERE id = $1
+        `;
+        const { rows } = await pool.query(query, [id_correo]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Correo no encontrado' });
+        }
+
+        res.json(rows[0]);
+
+    } catch (error) {
+        console.error('Error en obtenerFormCorreo:', error);
+        res.status(500).json({ error: 'Hubo un error al obtener los datos del formulario de correo' });
+    }
+};
+
+const actualizarFormCorreo = async (req, res) => {
+    try {
+        const id_correo = parseInt(req.params.id);
+        const { direccion, clave, nombres, cumpleanos, recuperacion, redireccion } = req.body;
+
+        if (isNaN(id_correo) || id_correo <= 0) {
+            return res.status(400).json({ error: 'El ID del correo debe ser un número entero positivo' });
+        }
+
+        const query = `
+            UPDATE Correo 
+            SET 
+                direccion = $1, 
+                clave = $2, 
+                nombres = $3, 
+                cumpleanos = $4, 
+                recuperacion = $5, 
+                redireccion = $6
+            WHERE id = $7
+            RETURNING id, direccion, clave, nombres, cumpleanos, recuperacion, redireccion
+        `;
+        
+        const { rows } = await pool.query(query, [
+            direccion, 
+            clave, 
+            nombres, 
+            cumpleanos, 
+            recuperacion, 
+            redireccion, 
+            id_correo
+        ]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Correo no encontrado' });
+        }
+
+        res.json(rows[0]);
+
+    } catch (error) {
+        console.error('Error en actualizarFormCorreo:', error);
+        res.status(500).json({ error: 'Hubo un error al actualizar el correo' });
+    }
+};
+
+
+const crearCorreo = async (req, res) => {
+    try {
+        const { direccion, clave, nombres, cumpleanos, recuperacion, redireccion } = req.body;
+
+        // Validación de campos obligatorios
+        if (!direccion || !clave || !nombres || !cumpleanos) {
+            return res.status(400).json({ 
+                error: 'Los campos direccion, clave, nombres y cumpleanos son obligatorios' 
+            });
+        }
+
+        const query = `
+            INSERT INTO Correo (direccion, clave, nombres, cumpleanos, recuperacion, redireccion)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING id, direccion, clave, nombres, cumpleanos, recuperacion, redireccion
+        `;
+        
+        const { rows } = await pool.query(query, [
+            direccion, 
+            clave, 
+            nombres, 
+            cumpleanos, 
+            recuperacion || '', 
+            redireccion || ''
+        ]);
+
+        res.status(201).json(rows[0]);
+
+    } catch (error) {
+        console.error('Error en crearCorreo:', error);
+        // Manejo de error si el correo ya existe (llave única en direccion)
+        if (error.code === '23505') {
+            return res.status(409).json({ error: 'La dirección de correo ya está registrada' });
+        }
+        res.status(500).json({ error: 'Hubo un error al crear el correo' });
+    }
+};
+
+
+const eliminarCorreo = async (req, res) => {
+    try {
+        const id_correo = parseInt(req.params.id);
+
+        if (isNaN(id_correo) || id_correo <= 0) {
+            return res.status(400).json({ error: 'El ID del correo debe ser un número entero positivo' });
+        }
+
+        const query = 'DELETE FROM Correo WHERE id = $1 RETURNING id';
+        const { rows } = await pool.query(query, [id_correo]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Correo no encontrado' });
+        }
+
+        res.json({ mensaje: 'Correo eliminado correctamente', id: rows[0].id });
+
+    } catch (error) {
+        console.error('Error en eliminarCorreo:', error);
+        // Manejo de error si el correo tiene dependencias (Foreign Keys)
+        if (error.code === '23503') {
+            return res.status(400).json({ 
+                error: 'No se puede eliminar el correo porque tiene registros asociados (ej: cuentas de juego o facturas)' 
+            });
+        }
+        res.status(500).json({ error: 'Hubo un error al eliminar el correo' });
+    }
+};
+
 module.exports = {
-    obtenerCorreosPorPagina
+    obtenerCorreosPorPagina,
+    buscarCorreos,
+    leerCorreo,
+    obtenerFormCorreo,
+    actualizarFormCorreo,
+    crearCorreo,
+    eliminarCorreo
 };

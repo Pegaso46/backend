@@ -10,9 +10,12 @@ app.use(express.json());
 const clientesRouter = require('./routes/clientes');
 const juegosRouter = require('./routes/juegos');
 const correosRouter = require('./routes/correos');
+const cuentasRouter = require('./routes/cuentas');
+
 app.use('/clientes', clientesRouter);
 app.use('/juegos', juegosRouter);
 app.use('/correos', correosRouter);
+app.use('/cuentas', cuentasRouter);
 
 // Ruta de prueba
 app.get('/', (req, res) => {
