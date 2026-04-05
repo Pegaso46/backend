@@ -8,7 +8,6 @@ router.patch('/form_juego/:id', juegoController.updateJuego);
 router.post('/form_juego', juegoController.createJuego);
 router.delete('/form_juego/:id', juegoController.eliminarJuego);
 
-//FIX: ID es de Juego y retorna una lista con las cuentas que tienen ese juego
 // Ruta para ver el detalle de un juego asociado a una cuenta (ID de Cuentajuego)
 router.get('/leer_juego/:id', juegoController.leerJuego);
 

@@ -99,7 +99,7 @@ async function createTables() {
                 saldo DECIMAL(10, 2),
                 direccion VARCHAR(255),
                 plataforma VARCHAR(100),
-                juegos_comprados INT[], 
+                juegos_comprados_id INT[], 
                 CONSTRAINT fk_correo FOREIGN KEY(Correo_id) REFERENCES Correo(id) ON DELETE SET NULL
             );
         `);

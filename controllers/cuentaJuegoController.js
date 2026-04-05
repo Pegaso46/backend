@@ -40,7 +40,7 @@ const obtenerCuentasPorPagina = async (req, res) => {
                 cj.codigos2AF AS "codigos2FA", 
                 c.direccion AS "direccionCorreo", 
                 cj.plataforma,
-                cj.juegos_comprados AS "juegos",
+                cj.juegos_comprados_id AS "juegos",
                 COALESCE(
                     (SELECT array_agg(f.plataforma || ' ' || f.tipo) 
                      FROM Factura f 
@@ -84,7 +84,7 @@ const buscarCuentas = async (req, res) => {
         const columnasValidas = [
             'id', 'correo_id', 'clave', 'nickname', 'cumpleanos', 
             'semilla', 'codigos2af', 'fechadesactivacion', 'region', 
-            'saldo', 'direccion', 'plataforma', 'juegos_comprados'
+            'saldo', 'direccion', 'plataforma', 'juegos_comprados_id'
         ];
         
         let campoReal = campo.toLowerCase();
@@ -128,7 +128,7 @@ const buscarCuentas = async (req, res) => {
                 cj.codigos2AF AS "codigos2FA", 
                 c.direccion AS "direccionCorreo", 
                 cj.plataforma,
-                cj.juegos_comprados AS "juegos",
+                cj.juegos_comprados_id AS "juegos",
                 COALESCE(
                     (SELECT array_agg(f.plataforma || ' ' || f.tipo) 
                      FROM Factura f 
@@ -181,7 +181,7 @@ const getFormCuentaJuego = async (req, res) => {
                 cj.semilla,
                 cj.codigos2AF AS "codigos2FA",
                 cj.direccion,
-                cj.juegos_comprados AS "juegos"
+                cj.juegos_comprados_id AS "juegos"
             FROM Cuentajuego cj
             JOIN Correo c ON cj.Correo_id = c.id
             WHERE cj.id = $1
@@ -249,7 +249,7 @@ const actualizarFormCuentaJuego = async (req, res) => {
                 saldo = $5,
                 direccion = $6,
                 plataforma = $7,
-                juegos_comprados = $8,
+                juegos_comprados_id = $8,
                 semilla = $9,
                 codigos2AF = $10
             WHERE id = $11
@@ -317,7 +317,7 @@ const crearCuentaJuego = async (req, res) => {
             INSERT INTO Cuentajuego (
                 Correo_id, clave, nickname, cumpleanos, fechaDesactivacion,
                 saldo, plataforma, region, semilla, codigos2AF,
-                direccion, juegos_comprados
+                direccion, juegos_comprados_id
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING id
         `;
@@ -385,7 +385,7 @@ const leerCuentaJuego = async (req, res) => {
                 COALESCE(
                     (SELECT json_agg(json_build_object('titulo', j.titulo, 'url', j.url))
                      FROM Juego j
-                     WHERE j.titulo = ANY(cj.juegos_comprados)
+                     WHERE j.id = ANY(cj.juegos_comprados_id)
                     ), '[]'
                 ) AS "juegos"
             FROM Cuentajuego cj

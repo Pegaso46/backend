@@ -140,7 +140,7 @@ const leerCorreo = async (req, res) => {
                 c.redireccion,
                 cj.id AS cj_id,
                 cj.plataforma AS cj_plataforma,
-                cj.juegos_comprados AS cj_juegos
+                cj.juegos_comprados_id AS cj_juegos
             FROM Correo c
             LEFT JOIN Cuentajuego cj ON c.id = cj.Correo_id
             WHERE c.id = $1

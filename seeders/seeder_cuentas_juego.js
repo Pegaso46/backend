@@ -138,7 +138,7 @@ const seedCuentasJuego = async (client) => {
         await client.query(
             `INSERT INTO Cuentajuego (
                 Correo_id, clave, nickname, cumpleanos, semilla, codigos2AF,
-                fechaDesactivacion, region, saldo, direccion, plataforma, juegos_comprados
+                fechaDesactivacion, region, saldo, direccion, plataforma, juegos_comprados_id
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
             [
                 correoId,

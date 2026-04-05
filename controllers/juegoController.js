@@ -4,11 +4,11 @@ const obtenerJuegosPorPagina = async (req, res) => {
     try {
         const { juegos_por_pagina: rawPerPage, num_pagina: rawPage } = req.params;
 
-        const num_pagina = parseInt(rawPage);
-        const per_page = parseInt(rawPerPage);
+        const num_pagina = Number.parseInt(rawPage);
+        const per_page = Number.parseInt(rawPerPage);
 
         // Validación de parámetros
-        if (isNaN(num_pagina) || num_pagina <= 0 || isNaN(per_page) || per_page <= 0) {
+        if (Number.isNaN(num_pagina) || num_pagina <= 0 || Number.isNaN(per_page) || per_page <= 0) {
             return res.status(400).json({
                 error: 'Los parámetros de paginación deben ser números enteros positivos'
             });
@@ -16,7 +16,7 @@ const obtenerJuegosPorPagina = async (req, res) => {
 
         // Obtener el total de juegos
         const countResult = await pool.query('SELECT COUNT(*) FROM Juego');
-        const total = parseInt(countResult.rows[0].count);
+        const total = Number.parseInt(countResult.rows[0].count);
 
         // Calcular la última página
         const last_page = Math.ceil(total / per_page) || 1;
@@ -54,10 +54,10 @@ const obtenerJuegosPorPagina = async (req, res) => {
 const buscarJuegos = async (req, res) => {
     try {
         const { campo, buscar, juegos_por_pagina: rawPerPage, num_pagina: rawPage } = req.params;
-        const num_pagina = parseInt(rawPage);
-        const per_page = parseInt(rawPerPage);
+        const num_pagina = Number.parseInt(rawPage);
+        const per_page = Number.parseInt(rawPerPage);
 
-        if (isNaN(num_pagina) || num_pagina <= 0 || isNaN(per_page) || per_page <= 0) {
+        if (Number.isNaN(num_pagina) || num_pagina <= 0 || Number.isNaN(per_page) || per_page <= 0) {
             return res.status(400).json({ error: 'Los parámetros de página y cantidad por página deben ser enteros positivos' });
         }
 
@@ -78,7 +78,7 @@ const buscarJuegos = async (req, res) => {
         // 1. Obtener el total de resultados para la búsqueda
         const countQuery = `SELECT COUNT(*) FROM Juego WHERE ${campoReal}::text ILIKE $1`;
         const countResult = await pool.query(countQuery, [paramBuqueda]);
-        const total = parseInt(countResult.rows[0].count);
+        const total = Number.parseInt(countResult.rows[0].count);
 
         // 2. Calcular paginación
         const last_page = Math.ceil(total / per_page) || 1;
@@ -127,12 +127,12 @@ const leerJuego = async (req, res) => {
 
         const juegoInfo = juegos[0];
 
-        // 2. Cuentas que tienen este juego (juegos_comprados es INT[])
+        // 2. Cuentas que tienen este juego (juegos_comprados_id es INT[])
         const cuentasQuery = `
             SELECT c.id, cor.direccion AS "direccionCorreo", c.nickname AS nick
             FROM Cuentajuego c
             LEFT JOIN Correo cor ON c.Correo_id = cor.id
-            WHERE $1 = ANY(c.juegos_comprados)
+            WHERE $1 = ANY(c.juegos_comprados_id)
         `;
         const { rows: listaCuentas } = await pool.query(cuentasQuery, [id_juego]);
 
@@ -168,8 +168,8 @@ const leerJuego = async (req, res) => {
 
 const getFormJuego = async (req, res) => {
     try {
-        const id_juego = parseInt(req.params.id);
-        if (isNaN(id_juego) || id_juego <= 0) {
+        const id_juego = Number.parseInt(req.params.id);
+        if (Number.isNaN(id_juego) || id_juego <= 0) {
             return res.status(400).json({ error: 'El ID del juego debe ser un número entero positivo' });
         }
 
@@ -191,8 +191,8 @@ const createJuego = async (req, res) => {
     try {
         const { nombre, url } = req.body;
 
-        if (!nombre || !url) {
-            return res.status(400).json({ error: 'Los campos nombre y url son obligatorios' });
+        if (!nombre) {
+            return res.status(400).json({ error: 'El campo nombre es obligatorio' });
         }
 
         const query = `
@@ -203,6 +203,7 @@ const createJuego = async (req, res) => {
         const { rows } = await pool.query(query, [nombre, url]);
 
         res.status(201).json(rows[0]);
+        console.log(rows[0]);
     } catch (error) {
         console.error('Error en createJuego:', error);
         res.status(500).json({ error: 'Hubo un error al crear el juego' });
@@ -211,10 +212,10 @@ const createJuego = async (req, res) => {
 
 const updateJuego = async (req, res) => {
     try {
-        const id_url = parseInt(req.params.id);
+        const id_url = Number.parseInt(req.params.id);
         const { nombre, url } = req.body;
 
-        if (isNaN(id_url) || id_url <= 0) {
+        if (Number.isNaN(id_url) || id_url <= 0) {
             return res.status(400).json({ error: 'El ID en la URL debe ser un número entero positivo' });
         }
 
@@ -261,9 +262,9 @@ const updateJuego = async (req, res) => {
 
 const eliminarJuego = async (req, res) => {
     try {
-        const id_juego = parseInt(req.params.id);
+        const id_juego = Number.parseInt(req.params.id);
 
-        if (isNaN(id_juego) || id_juego <= 0) {
+        if (Number.isNaN(id_juego) || id_juego <= 0) {
             return res.status(400).json({ error: 'El ID del juego debe ser un número entero positivo' });
         }
 
