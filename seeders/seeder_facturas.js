@@ -75,15 +75,24 @@ const seedFacturas = async (client) => {
         const correoBusqueda = String(correoRaw).trim();
         if (correoBusqueda === '') continue;
 
-        const cuenta = cuentasPorCorreo[correoBusqueda.toLowerCase()];
-        if (!cuenta) {
-            console.warn(`Factura: sin Cuentajuego para correo (omitido): ${correoBusqueda}`);
-            continue;
-        }
+        let correoFk = correoBusqueda;
+        let clave = null;
+        let juegoId = null;
 
-        const correoFk = cuenta.direccion;
-        // Tomar el primer juego de la cuenta para asociarlo a la factura (según modelo simplificado 1 juego/factura)
-        const juegoId = cuenta.juegos_comprados.length > 0 ? cuenta.juegos_comprados[0] : null;
+        const cuenta = cuentasPorCorreo[correoBusqueda.toLowerCase()];
+        
+        if (cuenta) {
+            correoFk = cuenta.direccion;
+            clave = cuenta.clave;
+            juegoId = cuenta.juegos_comprados.length > 0 ? cuenta.juegos_comprados[0] : null;
+        } else {
+            // El correo no está en Cuentajuego, validamos si existe en Correo, si no, lo creamos
+            const { rowCount } = await client.query('SELECT 1 FROM Correo WHERE direccion = $1', [correoBusqueda]);
+            if (rowCount === 0) {
+                await client.query('INSERT INTO Correo (direccion, password) VALUES ($1, $2)', [correoBusqueda, 'default_password']);
+            }
+            console.warn(`Factura: insertada sin Cuentajuego (generada al vuelo para: ${correoBusqueda})`);
+        }
 
         for (const { precioCol, clienteCol, tipo, plataforma } of PARES_FACTURA) {
             const precioVenta = parsePrecioVenta(fila[precioCol]);

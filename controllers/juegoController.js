@@ -118,7 +118,7 @@ const leerJuego = async (req, res) => {
         }
 
         // 1. Obtener datos del juego desde la tabla Juego
-        const juegoQuery = `SELECT id, titulo FROM Juego WHERE id = $1`;
+        const juegoQuery = `SELECT id, titulo, url FROM Juego WHERE id = $1`;
         const { rows: juegos } = await pool.query(juegoQuery, [id_juego]);
 
         if (juegos.length === 0) {
@@ -156,6 +156,7 @@ const leerJuego = async (req, res) => {
         res.json({
             id: juegoInfo.id,
             titulo: juegoInfo.titulo,
+            url: juegoInfo.url,
             cuentaJuegos: listaCuentas,
             ventas: ventas
         });
