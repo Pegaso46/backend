@@ -111,75 +111,48 @@ const buscarJuegos = async (req, res) => {
 
 const leerJuego = async (req, res) => {
     try {
-        const id_cuenta = parseInt(req.params.id);
+        const id_juego = Number.parseInt(req.params.id);
 
-        if (isNaN(id_cuenta) || id_cuenta <= 0) {
+        if (Number.isNaN(id_juego) || id_juego <= 0) {
             return res.status(400).json({ error: 'El ID proporcionado debe ser un número entero positivo' });
         }
 
-        // 1. Obtener la cuenta y el correo asociado
-        const cuentaQuery = `
-            SELECT c.id, c.nickname, c.juegos_comprados, cor.direccion AS "direccionCorreo"
-            FROM Cuentajuego c
-            LEFT JOIN Correo cor ON c.Correo_id = cor.id
-            WHERE c.id = $1
-        `;
-        const { rows: cuentas } = await pool.query(cuentaQuery, [id_cuenta]);
+        // 1. Obtener datos del juego desde la tabla Juego
+        const juegoQuery = `SELECT id, titulo FROM Juego WHERE id = $1`;
+        const { rows: juegos } = await pool.query(juegoQuery, [id_juego]);
 
-        if (cuentas.length === 0) {
-            return res.status(404).json({ error: 'Cuenta de juego no encontrada' });
+        if (juegos.length === 0) {
+            return res.status(404).json({ error: 'Juego no encontrado' });
         }
 
-        const cuentaActual = cuentas[0];
+        const juegoInfo = juegos[0];
 
-        // 2. Determinar el título del juego (usamos el primero del array si existe)
-        const tituloJuego = (cuentaActual.juegos_comprados && cuentaActual.juegos_comprados.length > 0)
-            ? cuentaActual.juegos_comprados[0]
-            : null;
-
-        if (!tituloJuego) {
-            return res.status(404).json({ error: 'Esta cuenta no tiene juegos asociados' });
-        }
-
-        // 3. Obtener datos del juego (ID y Título oficial)
-        const juegoQuery = `SELECT id, titulo FROM Juego WHERE titulo = $1`;
-        const { rows: juegos } = await pool.query(juegoQuery, [tituloJuego]);
-
-        const juegoInfo = juegos.length > 0 ? juegos[0] : { id: 0, titulo: tituloJuego };
-
-        // 4. Obtener todas las cuentas que tienen este mismo juego
-        const otrasCuentasQuery = `
+        // 2. Cuentas que tienen este juego (juegos_comprados es INT[])
+        const cuentasQuery = `
             SELECT c.id, cor.direccion AS "direccionCorreo", c.nickname AS nick
             FROM Cuentajuego c
             LEFT JOIN Correo cor ON c.Correo_id = cor.id
             WHERE $1 = ANY(c.juegos_comprados)
         `;
-        const { rows: listaCuentas } = await pool.query(otrasCuentasQuery, [tituloJuego]);
+        const { rows: listaCuentas } = await pool.query(cuentasQuery, [id_juego]);
 
-        // 5. Calcular ventas globales (Suma de todas las facturas de todos los correos en la lista para este juego)
-        const correosEnLista = listaCuentas.map(c => c.direccionCorreo).filter(email => email != null);
-        let ventas = { primarias: 0, secundarias: 0 };
+        // 3. Ventas por tipo (juego_id es INT singular en Factura)
+        const ventasQuery = `
+            SELECT 
+                COUNT(*) FILTER (WHERE tipo ILIKE 'primaria') as primarias_count,
+                COUNT(*) FILTER (WHERE tipo ILIKE 'secundaria') as secundarias_count
+            FROM Factura
+            WHERE juego_id = $1
+        `;
+        const { rows: ventasResult } = await pool.query(ventasQuery, [id_juego]);
+        const counts = ventasResult[0];
 
-        if (correosEnLista.length > 0) {
-            const ventasQuery = `
-                SELECT 
-                    COUNT(*) FILTER (WHERE tipo = 'primaria') as primarias_count,
-                    COUNT(*) FILTER (WHERE tipo = 'secundaria') as secundarias_count
-                FROM Factura
-                WHERE correo = ANY($1) 
-                AND Titulo_juego = $2
-            `;
-            const { rows: ventasResult } = await pool.query(ventasQuery, [correosEnLista, tituloJuego]);
-            const counts = ventasResult[0];
+        const ventas = {
+            primarias: Number.parseInt(counts.primarias_count) || 0,
+            secundarias: Number.parseInt(counts.secundarias_count) || 0
+        };
 
-            ventas = {
-                primarias: parseInt(counts.primarias_count) || 0,
-                secundarias: parseInt(counts.secundarias_count) || 0
-            };
-        }
-
-
-        // 6. Construir JSON final
+        // 4. JSON final
         res.json({
             id: juegoInfo.id,
             titulo: juegoInfo.titulo,

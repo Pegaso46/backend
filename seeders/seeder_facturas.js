@@ -82,6 +82,8 @@ const seedFacturas = async (client) => {
         }
 
         const correoFk = cuenta.direccion;
+        // Tomar el primer juego de la cuenta para asociarlo a la factura (según modelo simplificado 1 juego/factura)
+        const juegoId = cuenta.juegos_comprados.length > 0 ? cuenta.juegos_comprados[0] : null;
 
         for (const { precioCol, clienteCol, tipo, plataforma } of PARES_FACTURA) {
             const precioVenta = parsePrecioVenta(fila[precioCol]);
@@ -103,7 +105,7 @@ const seedFacturas = async (client) => {
             await client.query(
                 `INSERT INTO Factura (
                     Cliente_id, correo, clave,
-                    precio_venta, precio_compra, fecha_venta, tipo, plataforma, juegos_comprados
+                    precio_venta, precio_compra, fecha_venta, tipo, plataforma, juego_id
                 ) VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7, $8)`,
                 [
                     clienteId,
@@ -113,7 +115,7 @@ const seedFacturas = async (client) => {
                     null,
                     tipo,
                     plataforma,
-                    cuenta.juegos_comprados,
+                    juegoId,
                 ]
             );
             insertados++;

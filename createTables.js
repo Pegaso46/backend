@@ -84,6 +84,7 @@ async function createTables() {
         `);
 
         // 6. Tabla: Cuentajuego
+        //FIX: juegos_comprados_id es una lista de IDs de juegos, ya no se permite eliminar juegos que esten en esta lista
         await checkAndCreateTable(client, 'Cuentajuego', `
             CREATE TABLE Cuentajuego (
                 id SERIAL PRIMARY KEY,
@@ -98,17 +99,18 @@ async function createTables() {
                 saldo DECIMAL(10, 2),
                 direccion VARCHAR(255),
                 plataforma VARCHAR(100),
-                juegos_comprados VARCHAR[], 
+                juegos_comprados INT[], 
                 CONSTRAINT fk_correo FOREIGN KEY(Correo_id) REFERENCES Correo(id) ON DELETE SET NULL
             );
         `);
 
         // 7. Tabla: Factura
+        //FIX: Se eliminó juegos_comprados_id, no imparta la cantidad de juegos en la cuenta, solo se registra 1 juego por factura
         await checkAndCreateTable(client, 'Factura', `
             CREATE TABLE Factura (
                 id SERIAL PRIMARY KEY,
                 Cliente_id INT,
-                Titulo_juego VARCHAR(255),
+                juego_id INT,   
                 correo VARCHAR(255),
                 clave VARCHAR(255),
                 precio_venta DECIMAL(10, 2),
@@ -116,7 +118,6 @@ async function createTables() {
                 fecha_venta TIMESTAMP,
                 tipo VARCHAR(100), 
                 plataforma VARCHAR(100),
-                juegos_comprados VARCHAR[],
                 CONSTRAINT fk_cliente FOREIGN KEY(Cliente_id) REFERENCES Cliente(id) ON DELETE SET NULL,
                 CONSTRAINT fk_correo_direccion FOREIGN KEY(correo) REFERENCES Correo(direccion) ON DELETE SET NULL
             );

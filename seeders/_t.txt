@@ -1,7 +1,0 @@
-Cols: ["__EMPTY","PS4_P","PS4_S","PS5_P","PS5_S","Correo","Primaria_PS4","Secundaria_PS4","Primaria_PS5","Secundaria_PS5","__EMPTY_1","__EMPTY_2","__EMPTY_3","__EMPTY_4"]
-Total: 47
-F1: {"__EMPTY":"","PS4_P":"6","PS4_S":"","PS5_P":"","PS5_S":"","Correo":"erwyuiopuy@skiff.com","Primaria_PS4":"Manuel Fernandez","Secundaria_PS4":"","Primaria_PS5":"","Secundaria_PS5":"","__EMPTY_1":"","__EMPTY_2":"","__EMPTY_3":"","__EMPTY_4":""}
-F2: {"__EMPTY":"","PS4_P":"6.5","PS4_S":"","PS5_P":"","PS5_S":"","Correo":"ewryukl@skiff.com","Primaria_PS4":"visualbornhyx23","Secundaria_PS4":"","Primaria_PS5":"","Secundaria_PS5":"","__EMPTY_1":"","__EMPTY_2":"","__EMPTY_3":"","__EMPTY_4":""}
-F3: {"__EMPTY":"","PS4_P":"6","PS4_S":"","PS5_P":"","PS5_S":"","Correo":"r4t5678op9@skiff.com","Primaria_PS4":"niponzero14","Secundaria_PS4":"","Primaria_PS5":"","Secundaria_PS5":"","__EMPTY_1":"","__EMPTY_2":"","__EMPTY_3":"","__EMPTY_4":""}
-F4: {"__EMPTY":"","PS4_P":"6.5","PS4_S":"","PS5_P":"","PS5_S":"","Correo":"wndjiejw@skiff.com","Primaria_PS4":"Dario Brito","Secundaria_PS4":"","Primaria_PS5":"","Secundaria_PS5":"","__EMPTY_1":"","__EMPTY_2":"","__EMPTY_3":"","__EMPTY_4":""}
-FL: {"__EMPTY":"","PS4_P":"8.5","PS4_S":"","PS5_P":"","PS5_S":"","Correo":"wr4t5yu67@skiff.com","Primaria_PS4":"Ray Alvarez","Secundaria_PS4":"","Primaria_PS5":"","Secundaria_PS5":"","__EMPTY_1":"","__EMPTY_2":"","__EMPTY_3":"","__EMPTY_4":""}

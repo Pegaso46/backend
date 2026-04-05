@@ -2,6 +2,13 @@ const express = require('express');
 const createTables = require('./createTables');
 const app = express();
 const port = process.env.PORT || 3000;
+const cors = require('cors');
+
+app.use(cors({
+    origin: 'http://psvs_panel.test', // o usa '*' para permitir todos en la fase de desarrollo
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
+}));
 
 // Middleware para parsear JSON en las peticiones
 app.use(express.json());
@@ -12,12 +19,15 @@ const juegosRouter = require('./routes/juegos');
 const correosRouter = require('./routes/correos');
 const cuentasRouter = require('./routes/cuentas');
 const facturasRouter = require('./routes/facturas');
+const dashboardRouter = require('./routes/dashboard');
 
 app.use('/clientes', clientesRouter);
 app.use('/juegos', juegosRouter);
 app.use('/correos', correosRouter);
 app.use('/cuentas', cuentasRouter);
 app.use('/facturas', facturasRouter);
+app.use('/', dashboardRouter); // Dashboard at /dashboard
+
 
 // Ruta de prueba
 app.get('/', (req, res) => {

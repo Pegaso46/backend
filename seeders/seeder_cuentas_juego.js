@@ -102,6 +102,14 @@ const generarDireccion = () => {
  */
 const seedCuentasJuego = async (client) => {
     console.log('Leyendo cuentas de juego desde Excel...');
+    
+    // Obtener mapeo de Título -> ID de la tabla Juego para convertir strings a IDs
+    const juegosResult = await client.query('SELECT id, titulo FROM Juego');
+    const juegoMap = new Map();
+    for (const j of juegosResult.rows) {
+        juegoMap.set(String(j.titulo).trim(), j.id);
+    }
+
     const cuentas = leerCuentasDesdeExcel();
     console.log(`Se encontraron ${cuentas.length} cuentas de juego en el Excel.`);
 
@@ -121,6 +129,12 @@ const seedCuentasJuego = async (client) => {
 
         const correoId = correoResult.rows[0].id;
 
+        // Convertir títulos de juegos a IDs usando el mapa con coincidencia exacta
+        const juegosIds = cuenta.juegos
+            .map(t => String(t).trim())
+            .map(t => juegoMap.get(t))
+            .filter(id => id !== undefined);
+
         await client.query(
             `INSERT INTO Cuentajuego (
                 Correo_id, clave, nickname, cumpleanos, semilla, codigos2AF,
@@ -138,7 +152,7 @@ const seedCuentasJuego = async (client) => {
                 (Math.random() * 100).toFixed(2),
                 generarDireccion(),
                 plataformas[Math.floor(Math.random() * plataformas.length)],
-                cuenta.juegos
+                juegosIds // Ahora es un array de IDs (INT[])
             ]
         );
     }
